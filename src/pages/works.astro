@@ -1,0 +1,272 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import { sanityClient } from "sanity:client";
+import imageUrlBuilder from '@sanity/image-url';
+
+const builder = imageUrlBuilder(sanityClient);
+function urlFor(source) {
+  return source ? builder.image(source) : null;
+}
+
+let photos = [];
+let allCities = [];
+let allTags = [];
+
+try {
+  photos = await sanityClient.fetch(`*[_type == "photo"] | order(_createdAt desc) {
+    _id, title, coverImage, location, tags, equipment, shotAt
+  }`);
+  const cities = photos.map(p => p.location?.city).filter(Boolean);
+  allCities = ['全部城市', ...new Set(cities)];
+  const tags = photos.flatMap(p => p.tags || []);
+  allTags = ['全部题材', ...new Set(tags)];
+} catch (e) { console.error(e); }
+---
+
+<MainLayout>
+  <div class="px-4 py-12 max-w-[1800px] mx-auto">
+    
+    <!-- 过滤器栏：增加选中状态交互 -->
+    <div class="mb-16 flex flex-col items-center gap-6">
+      <div class="flex flex-wrap justify-center gap-x-8 gap-y-3" id="city-filters">
+        {allCities.map((city) => (
+          <button 
+            class="filter-btn text-xs uppercase tracking-[0.2em] text-black/30 hover:text-black cursor-pointer transition-all relative group" 
+            data-type="city" 
+            data-value={city}
+          >
+            <span class="btn-text">{city}</span>
+            <span class="active-line absolute -bottom-1 left-0 w-0 h-[1px] bg-black transition-all group-hover:w-full"></span>
+          </button>
+        ))}
+      </div>
+      <div class="flex flex-wrap justify-center gap-x-6 gap-y-2" id="tag-filters">
+        {allTags.map((tag) => (
+          <button 
+            class="filter-btn text-[10px] uppercase tracking-[0.15em] px-3 py-1 border border-black/10 rounded-full text-black/40 hover:border-black hover:text-black cursor-pointer transition-all" 
+            data-type="tag" 
+            data-value={tag}
+          >
+            #{tag}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <!-- 瀑布流网格 -->
+    <div id="gallery-grid" class="columns-1 gap-8 sm:columns-2 lg:columns-3 xl:columns-4">
+      {photos.map((photo) => (
+        <div 
+          class="photo-card break-inside-avoid mb-12 group cursor-zoom-in animate-fade-in" 
+          data-city={photo.location?.city || ''} 
+          data-tags={JSON.stringify(photo.tags || [])} 
+          data-full-info={JSON.stringify(photo)}
+        >
+          <div class="overflow-hidden rounded-sm bg-gray-50 mb-4 shadow-sm">
+            {photo.coverImage && (
+              <img 
+                src={urlFor(photo.coverImage).width(800).auto('format').url()} 
+                alt={photo.title} 
+                class="w-full h-auto object-cover transition-transform duration-1000 group-hover:scale-105" 
+              />
+            )}
+          </div>
+          
+          <!-- 文字容器：统一 px-1 确保上下绝对对齐 -->
+          <div class="px-0.5">
+            <div class="flex justify-between items-baseline gap-4">
+              {/* 1. 缩小至 text-sm；2. 增加 tracking-widest (字间距)；3. 颜色改为稍微柔和的黑 */}
+              <div class="text-[13px] font-normal uppercase tracking-[0.15em] text-neutral-800">
+                {photo.title}
+              </div>
+              
+              {/* 地点信息进一步淡化 */}
+              <div class="text-[10px] text-neutral-400 uppercase tracking-widest text-right">
+                 {photo.location?.city} <span class="mx-1 opacity-30">/</span> {photo.location?.placeName}
+              </div>
+            </div>
+
+            {/* 器材信息 */}
+            {photo.equipment && (
+              <p class="text-[9px] text-neutral-300 mt-1 uppercase tracking-wider font-light">
+                {photo.equipment}
+              </p>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+
+  <!-- 详情页 Modal -->
+  <div id="photo-modal" class="fixed inset-0 z-50 bg-white hidden flex flex-col md:flex-row overflow-hidden">
+    <!-- 关闭按钮：增加透明度，悬停时恢复，减少初始干扰 -->
+    <button id="close-modal" class="absolute top-8 right-8 z-[60] p-4 hover:rotate-90 transition-transform duration-300 cursor-pointer text-black/40 hover:text-black">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+
+    <!-- 左侧图片容器 -->
+    <div class="flex-[4] h-full flex items-center justify-center p-4 md:p-12 bg-[#fafafa]">
+      <img id="modal-img" src="" class="max-w-full max-h-full object-contain shadow-xl" />
+    </div>
+
+    <!-- 右侧信息栏 -->
+    <div class="flex-1 min-w-[300px] max-w-[400px] h-full bg-white p-12 flex flex-col justify-center border-l border-black/[0.03]">
+      {/* 1. 标题：缩小字号，改为 semibold (轻微加粗)，uppercase 保持专业感 */}
+      <h2 id="modal-title" class="text-2xl font-semibold tracking-tight mb-4 leading-tight text-neutral-900 uppercase"></h2>
+      
+      {/* 2. 装饰线：减细为 1px，颜色减弱 */}
+      <div class="w-8 h-[1px] bg-black/10 mb-10"></div>
+      
+      <div class="space-y-8">
+        <div>
+          {/* 3. 标签：去掉 font-bold，颜色变淡 (text-black/30) */}
+          <label class="block text-[10px] uppercase tracking-[0.2em] text-black/30 mb-2 font-normal">Location</label>
+          {/* 4. 内容：改为 font-normal */}
+          <p id="modal-location" class="text-sm font-normal text-neutral-700"></p>
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase tracking-[0.2em] text-black/30 mb-2 font-normal">Equipment</label>
+          <p id="modal-equipment" class="text-sm font-normal italic text-neutral-500"></p>
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase tracking-[0.2em] text-black/30 mb-2 font-normal">Captured On</label>
+          <p id="modal-date" class="text-xs font-normal text-neutral-500 font-mono"></p>
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase tracking-[0.2em] text-black/30 mb-2 font-normal">Tags</label>
+          <div id="modal-tags" class="flex flex-wrap gap-2 mt-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</MainLayout>
+
+<style is:global>
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-in { animation: fadeIn 0.8s ease-out forwards; }
+  
+  /* 城市选中：文字变黑、加粗、不透明度恢复、下划线变长 */
+  .filter-active-city { 
+    color: black !important; 
+    font-weight: bold !important; 
+    opacity: 1 !important;
+  }
+  .filter-active-city .active-line { 
+    width: 100% !important; 
+  }
+  
+  /* 题材选中：黑底白字胶囊、不透明度恢复 */
+  .filter-active-tag { 
+    background-color: black !important; 
+    color: white !important; 
+    border-color: black !important; 
+    opacity: 1 !important;
+  }
+
+  ::-webkit-scrollbar { display: none; }
+</style>
+
+<script>
+  // --- 1. 过滤器逻辑 ---
+  let currentCity = '全部城市';
+  let currentTag = '全部题材';
+
+  const buttons = document.querySelectorAll('.filter-btn');
+  const cards = document.querySelectorAll('.photo-card');
+
+  // 初始化 UI 状态（确保一进来“全部”就是选中的）
+  updateButtonStyles();
+
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const type = btn.getAttribute('data-type');
+      const value = btn.getAttribute('data-value');
+
+      // 更新状态
+      if (type === 'city') currentCity = value;
+      if (type === 'tag') currentTag = value;
+
+      // 执行 UI 更新和过滤
+      updateButtonStyles();
+      filterPhotos();
+    });
+  });
+
+  function updateButtonStyles() {
+    buttons.forEach(btn => {
+      const type = btn.getAttribute('data-type');
+      const value = btn.getAttribute('data-value');
+
+      // 城市按钮逻辑
+      if (type === 'city') {
+        if (value === currentCity) {
+          btn.classList.add('filter-active-city');
+        } else {
+          btn.classList.remove('filter-active-city');
+        }
+      }
+
+      // 题材按钮逻辑
+      if (type === 'tag') {
+        if (value === currentTag) {
+          btn.classList.add('filter-active-tag');
+        } else {
+          btn.classList.remove('filter-active-tag');
+        }
+      }
+    });
+  }
+
+  function filterPhotos() {
+    cards.forEach(card => {
+      const cardCity = card.getAttribute('data-city');
+      const cardTags = JSON.parse(card.getAttribute('data-tags') || '[]');
+      
+      const cityMatch = (currentCity === '全部城市' || cardCity === currentCity);
+      const tagMatch = (currentTag === '全部题材' || cardTags.includes(currentTag));
+
+      (card as HTMLElement).style.display = (cityMatch && tagMatch) ? 'block' : 'none';
+    });
+  }
+
+  // --- 2. 详情页 Modal 逻辑 (保持不变但确保 ID 引用正确) ---
+  const modal = document.getElementById('photo-modal');
+  const modalImg = document.getElementById('modal-img') as HTMLImageElement;
+  const closeBtn = document.getElementById('close-modal');
+
+  cards.forEach(card => {
+    card.addEventListener('click', () => {
+      const dataStr = card.getAttribute('data-full-info');
+      if (!dataStr) return;
+      const data = JSON.parse(dataStr);
+      
+      const thumbImg = card.querySelector('img');
+      if (thumbImg) {
+        modalImg.src = thumbImg.src.split('?')[0] + '?w=2000&auto=format';
+      }
+
+      document.getElementById('modal-title').textContent = data.title;
+      document.getElementById('modal-location').textContent = `${data.location?.city || ''} / ${data.location?.placeName || ''}`;
+      document.getElementById('modal-equipment').textContent = data.equipment || '—';
+      document.getElementById('modal-date').textContent = data.shotAt || '—';
+      
+      const tagsContainer = document.getElementById('modal-tags');
+      if (tagsContainer) {
+        tagsContainer.innerHTML = (data.tags || []).map(t => 
+          `<span class="px-2 py-1 bg-black/5 text-[9px] uppercase tracking-[0.1em] border border-black/5">${t}</span>`
+        ).join('');
+      }
+
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    });
+  });
+
+  closeBtn?.addEventListener('click', () => {
+    modal?.classList.add('hidden');
+    document.body.style.overflow = '';
+  });
+</script>

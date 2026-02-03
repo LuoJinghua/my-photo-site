@@ -1,0 +1,155 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import { sanityClient } from "sanity:client";
+import imageUrlBuilder from '@sanity/image-url';
+
+const builder = imageUrlBuilder(sanityClient);
+function urlFor(source) {
+  return source ? builder.image(source) : null;
+}
+
+let featuredPhotos = [];
+try {
+  // 抓取 20 张照片
+  featuredPhotos = await sanityClient.fetch(`*[_type == "photo"][0...20] { coverImage }`);
+} catch (e) { console.error(e); }
+---
+
+<MainLayout>
+  <!-- 黑色入场/转场帷幕 -->
+  <div id="transition-overlay" class="fixed inset-0 z-[100] bg-[#0a0a0a] transition-opacity duration-1000 pointer-events-none"></div>
+
+  <div class="relative h-[calc(100vh-80px)] overflow-hidden flex flex-col md:flex-row bg-[#0a0a0a] text-white font-sans">
+    
+    <!-- 左侧：文字与圆形手电筒交互区 -->
+    <div class="flex-1 relative flex flex-col justify-center px-12 md:px-24 z-10">
+      <div class="space-y-8">
+        <!-- 极简年份标识 -->
+        <div class="text-[10px] tracking-[0.5em] text-white/20 uppercase animate-fade-in">
+          Established / 2026
+        </div>
+
+        <div id="light-container" class="relative group cursor-none py-4">
+          <!-- 底层文字：深灰色，隐约可见 -->
+          <h2 class="text-6xl md:text-8xl font-black tracking-tighter text-white/[0.08] select-none uppercase leading-[0.85]">
+            JINGHUA'S<br/>PHOTOGRAPH
+          </h2>
+          
+          <!-- 顶层文字：纯白色，由圆形灯光照亮 -->
+          <h2 id="light-text" class="absolute inset-0 py-4 text-6xl md:text-8xl font-black tracking-tighter text-white select-none pointer-events-none uppercase leading-[0.85]">
+            JINGHUA'S<br/>PHOTOGRAPH
+          </h2>
+        </div>
+
+        <!-- 进入按钮：增加点击转场逻辑 -->
+        <div class="pt-12 animate-fade-in" style="animation-delay: 0.6s;">
+          <a href="/works" id="enter-link" class="group inline-flex items-center gap-6">
+            <span class="text-xs uppercase tracking-[0.4em] font-medium text-white/40 group-hover:text-white transition-colors">Enter Gallery</span>
+            <div class="relative w-16 h-px bg-white/10 overflow-hidden">
+              <div class="absolute inset-0 bg-white -translate-x-full group-hover:translate-x-0 transition-transform duration-500"></div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：双列彩色相纸流 (精简/恢复色彩) -->
+    <div class="w-full md:w-[45%] h-full flex gap-3 p-3 bg-black overflow-hidden relative border-l border-white/[0.05]">
+      <!-- 上下遮罩：增加深度感 -->
+      <div class="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black to-transparent z-20"></div>
+      <div class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black to-transparent z-20"></div>
+
+      <!-- 第一列 -->
+      <div class="flex-1 marquee-vertical" style="--duration: 70s;">
+        {[...featuredPhotos, ...featuredPhotos].map((photo) => (
+          <div class="mb-3 border border-white/5 shadow-2xl transition-all duration-500 hover:scale-[1.02]">
+            <img 
+              src={urlFor(photo.coverImage).width(500).auto('format').url()} 
+              class="w-full h-auto opacity-80 hover:opacity-100 transition-opacity" 
+            />
+          </div>
+        ))}
+      </div>
+      
+      <!-- 第二列 -->
+      <div class="flex-1 marquee-vertical-reverse mt-20" style="--duration: 50s;">
+        {[...featuredPhotos.reverse(), ...featuredPhotos].map((photo) => (
+          <div class="mb-3 border border-white/5 shadow-2xl transition-all duration-500 hover:scale-[1.02]">
+            <img 
+              src={urlFor(photo.coverImage).width(500).auto('format').url()} 
+              class="w-full h-auto opacity-80 hover:opacity-100 transition-opacity" 
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</MainLayout>
+
+<style>
+  /* 基础动画 */
+  @keyframes marquee {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-50%); }
+  }
+  @keyframes marquee-reverse {
+    0% { transform: translateY(-50%); }
+    100% { transform: translateY(0); }
+  }
+  .marquee-vertical { animation: marquee var(--duration) linear infinite; }
+  .marquee-vertical-reverse { animation: marquee-reverse var(--duration) linear infinite; }
+  
+  /* 圆形灯光效果 */
+  #light-text {
+    /* 边缘稍微羽化的圆圈 */
+    -webkit-mask-image: radial-gradient(circle 120px at var(--x, -100%) var(--y, -100%), black 0%, black 70%, transparent 100%);
+    mask-image: radial-gradient(circle 120px at var(--x, -100%) var(--y, -100%), black 0%, black 70%, transparent 100%);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-in {
+    opacity: 0;
+    animation: fadeIn 1.5s ease-out forwards;
+  }
+</style>
+
+<script>
+  // 1. 处理入场与转场
+  window.addEventListener('load', () => {
+    const overlay = document.getElementById('transition-overlay');
+    overlay.style.opacity = '0';
+  });
+
+  const enterLink = document.getElementById('enter-link');
+  enterLink?.addEventListener('click', (e) => {
+    e.preventDefault();
+    const overlay = document.getElementById('transition-overlay');
+    overlay.style.opacity = '1'; // 变黑
+    setTimeout(() => {
+      window.location.href = (e.currentTarget as HTMLAnchorElement).href;
+    }, 800); // 800ms 后跳转
+  });
+
+  // 2. 圆形灯光交互
+  const container = document.getElementById('light-container');
+  const lightText = document.getElementById('light-text');
+
+  if (container && lightText) {
+    container.addEventListener('mousemove', (e) => {
+      const rect = container.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      
+      lightText.style.setProperty('--x', `${x}px`);
+      lightText.style.setProperty('--y', `${y}px`);
+    });
+
+    container.addEventListener('mouseleave', () => {
+      lightText.style.setProperty('--x', '-100%');
+      lightText.style.setProperty('--y', '-100%');
+    });
+  }
+</script>

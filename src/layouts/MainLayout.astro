@@ -1,0 +1,25 @@
+---
+import '../styles/global.css';
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/><circle cx='12' cy='13' r='4'/></svg>" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>JH-photo-site</title>
+	</head>
+	<body class="bg-white text-black min-h-screen">
+		<nav class="flex items-center justify-between px-6 py-4 border-b border-black/10">
+			<a href="/" class="font-medium tracking-wide">J.H. Photography</a>
+			<div class="flex gap-8">
+				<a href="/works" class="font-medium">Works</a>
+				<a href="/about" class="font-medium">About</a>
+			</div>
+		</nav>
+		<main>
+			<slot />
+		</main>
+	</body>
+</html>

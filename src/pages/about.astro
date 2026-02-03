@@ -1,0 +1,178 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+---
+
+<MainLayout>
+  <div class="about-outer-wrapper">
+    <div class="about-split-layout">
+      
+      <!-- 左侧：头像展示区 -->
+      <div class="avatar-column">
+        <div class="avatar-circle">
+          <img src="/avatar.jpg" alt="Jinghua" />
+        </div>
+      </div>
+
+      <!-- 右侧：文字叙述区 -->
+      <div class="text-column">
+        <header class="header-section">
+          <h1 class="name-title">Hey, I'm Jinghua 👋</h1>
+          <p class="philosophy">📸 Capturing life, light, and little joys in everyday moments.</p>
+        </header>
+
+        <div class="main-narrative">
+          <p>A beginner exploring visual storytelling with simple tools:</p>
+          
+          <ul class="gear-list">
+            <li>• iPhone</li>
+            <li>• Fujifilm X-M5 (15-45mm lens)</li>
+          </ul>
+
+          <p>
+            This website is my personal archive—here to record and organize my photos.
+          </p>
+
+          <p class="cta-line">
+            → Visit the <a href="/works" class="works-link">Works page</a> to see my collection. Click any photo for details: location, date, equipment, and more.
+          </p>
+
+          <footer class="future-section">
+            <span class="label">Next stops on my journey</span>
+            <p>Outdoors / telephoto lenses / film / color grading / video shooting</p>
+          </footer>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</MainLayout>
+
+<style>
+  .about-outer-wrapper {
+    background-color: #ffffff;
+    min-height: calc(100vh - 80px); /* 减去导航栏高度 */
+    display: flex;
+    align-items: center; /* 垂直居中 */
+    justify-content: center;
+    padding: 60px 24px;
+  }
+
+  /* 核心分栏布局 */
+  .about-split-layout {
+    max-width: 1000px;
+    width: 100%;
+    display: flex;
+    flex-direction: row; /* 左右排列 */
+    align-items: flex-start; /* 顶部对齐 */
+    gap: 80px; /* 两栏之间的呼吸空间 */
+  }
+
+  /* 左栏：头像 */
+  .avatar-column {
+    flex: 0 0 auto; /* 不缩放 */
+  }
+
+  .avatar-circle {
+    width: 250px;
+    height: 250px;
+    border-radius: 50%;
+    overflow: hidden;
+    background-color: #f5f5f5;
+  }
+
+  .avatar-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* 右栏：文字 */
+  .text-column {
+    flex: 1; /* 占据剩余空间 */
+    text-align: left;
+    max-width: 550px; /* 限制文本行宽，增加易读性 */
+  }
+
+  .header-section {
+    margin-bottom: 2.5rem;
+  }
+
+  .name-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #000000;
+    margin: 0 0 0.8rem 0;
+  }
+
+  .philosophy {
+    font-size: 18px;
+    color: #444444;
+    line-height: 1.4;
+  }
+
+  .main-narrative {
+    font-size: 16px;
+    color: #444444;
+    line-height: 1.6;
+  }
+
+  .main-narrative p {
+    margin-bottom: 1.5rem;
+  }
+
+  .gear-list {
+    list-style: none;
+    padding: 0;
+    margin: -0.8rem 0 1.5rem 0;
+  }
+
+  .works-link {
+    color: #000000;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    font-weight: 500;
+  }
+
+  .works-link:hover {
+    opacity: 0.6;
+  }
+
+  .future-section {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  .label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #999999;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+  }
+
+  .future-section p {
+    font-size: 13px;
+    color: #999999;
+    margin: 0;
+  }
+
+  /* 响应式调整：手机端切换回垂直堆叠 */
+  @media (max-width: 768px) {
+    .about-split-layout {
+      flex-direction: column;
+      align-items: center;
+      gap: 40px;
+      text-align: left;
+    }
+    .about-outer-wrapper {
+      align-items: flex-start;
+      padding-top: 40px;
+    }
+    .text-column {
+      width: 100%;
+    }
+  }
+</style>

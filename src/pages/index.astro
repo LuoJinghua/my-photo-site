@@ -1,0 +1,106 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import { sanityClient } from "sanity:client";
+import imageUrlBuilder from '@sanity/image-url';
+
+const builder = imageUrlBuilder(sanityClient);
+function urlFor(source) {
+  return source ? builder.image(source) : null;
+}
+
+let featuredPhotos = [];
+try {
+  featuredPhotos = await sanityClient.fetch(`*[_type == "photo"][0...16] { coverImage }`);
+} catch (e) { console.error(e); }
+---
+
+<MainLayout>
+  <div class="animate-page-fade">
+    <div class="relative h-[calc(100vh-80px)] overflow-hidden flex flex-col md:flex-row bg-white text-black">
+      
+      <!-- 左侧：文字展示区 -->
+      <div class="flex-1 relative flex flex-col justify-center px-12 md:px-24 z-10 bg-white">
+        <div class="space-y-16">
+          
+          <!-- 1. 胶囊小标 -->
+          <div class="inline-block px-3 py-1 border border-black/10 rounded-full text-[9px] uppercase tracking-[0.3em] text-black/40">
+            Established / 2026
+          </div>
+
+          <!-- 2. 标题：高对比度，删掉下方描述文字 -->
+          <h2 class="text-6xl md:text-8xl font-black tracking-tighter leading-[0.85] uppercase text-black select-none">
+            JINGHUA'S<br/>
+            <span class="opacity-100">PHOTOGRAPHY</span>
+          </h2>
+
+          <!-- 3. 进入按钮：带动态延伸线 -->
+          <div class="pt-4">
+            <a href="/works" class="group inline-flex items-center gap-6 no-underline">
+              <span class="text-[11px] uppercase tracking-[0.4em] font-bold text-black/60 group-hover:text-black transition-colors">
+                Enter Gallery
+              </span>
+              <div class="relative w-16 h-px bg-black/10 overflow-hidden">
+                <div class="absolute inset-0 bg-black -translate-x-full group-hover:translate-x-0 transition-transform duration-500"></div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：带间距的垂直胶片流 -->
+      <div class="w-full md:w-[45%] h-full flex gap-4 p-4 bg-white overflow-hidden relative border-l border-black/[0.03]">
+        <!-- 渐变遮罩 -->
+        <div class="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white via-white/50 to-transparent z-20"></div>
+        <div class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-white via-white/50 to-transparent z-20"></div>
+
+        <!-- 第一列：慢速 -->
+        <div class="flex-1 marquee-vertical" style="--duration: 80s;">
+          {[...featuredPhotos, ...featuredPhotos].map((photo) => (
+            <div class="mb-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-black/[0.05]">
+              <img 
+                src={urlFor(photo.coverImage).width(600).auto('format').url()} 
+                class="w-full h-auto object-cover grayscale-[0.2] hover:grayscale-0 transition-all duration-700" 
+              />
+            </div>
+          ))}
+        </div>
+        
+        <!-- 第二列：反向 -->
+        <div class="flex-1 marquee-vertical-reverse mt-20" style="--duration: 60s;">
+          {[...featuredPhotos.reverse(), ...featuredPhotos].map((photo) => (
+            <div class="mb-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-black/[0.05]">
+              <img 
+                src={urlFor(photo.coverImage).width(600).auto('format').url()} 
+                class="w-full h-auto object-cover grayscale-[0.2] hover:grayscale-0 transition-all duration-700" 
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</MainLayout>
+
+<style>
+  @keyframes pageFade { from { opacity: 0; } to { opacity: 1; } }
+  .animate-page-fade { animation: pageFade 1.2s ease-out forwards; }
+
+  @keyframes marquee { 0% { transform: translateY(0); } 100% { transform: translateY(-50%); } }
+  @keyframes marquee-reverse { 0% { transform: translateY(-50%); } 100% { transform: translateY(0); } }
+  
+  .marquee-vertical {
+    display: flex;
+    flex-direction: column;
+    animation: marquee var(--duration) linear infinite;
+  }
+  .marquee-vertical-reverse {
+    display: flex;
+    flex-direction: column;
+    animation: marquee-reverse var(--duration) linear infinite;
+  }
+  .marquee-vertical:hover, .marquee-vertical-reverse:hover {
+    animation-play-state: paused;
+  }
+
+  ::-webkit-scrollbar { display: none; }
+</style>
